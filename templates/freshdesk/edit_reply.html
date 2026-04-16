@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}Edit Reply — #{{ ticket.id }} {{ ticket.subject }}{% endblock %}
+
+{% block extra_styles %}
+<style>
+.edit-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (max-width: 860px) { .edit-layout { grid-template-columns: 1fr; } }
+
+.original-scroll {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  font-size: .82rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.form-group   { margin-bottom: 1.25rem; }
+.form-label   {
+  display: block; font-size: .78rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .05em;
+  color: var(--text-muted); margin-bottom: .5rem;
+}
+.form-control {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-family: 'Inter', sans-serif;
+  font-size: .875rem; padding: .75rem 1rem; transition: border-color .18s; outline: none;
+}
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,99,255,.15);
+}
+textarea.form-control {
+  resize: vertical; min-height: 340px; line-height: 1.75;
+}
+
+.thread-preview {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+.thread-bubble {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .6rem .9rem;
+}
+.thread-bubble.agent   { border-left: 3px solid var(--accent); }
+.thread-bubble.customer { border-left: 3px solid var(--border); }
+.thread-bubble-body {
+  font-size: .8rem; color: var(--text-muted);
+  white-space: pre-wrap; line-height: 1.5;
+  margin-top: .3rem;
+  max-height: 100px; overflow: hidden;
+}
+
+.policy-banner {
+  background: rgba(34,197,94,.07);
+  border: 1px solid rgba(34,197,94,.2);
+  border-radius: 8px;
+  padding: .6rem .9rem;
+  font-size: .8rem; color: var(--green);
+  margin-bottom: 1rem;
+  display: flex; gap: .5rem;
+}
+
+.char-count { font-size: .75rem; color: var(--text-muted); margin-top: .35rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- Back link -->
+  <a href="{{ back_url if back_url else url_for('freshdesk_ticket_detail', ticket_id=ticket.id) }}"
+     style="display:inline-flex;align-items:center;gap:.3rem;font-size:.875rem;
+            color:var(--text-muted);margin-bottom:1.25rem;">
+    ← Back to Ticket
+  </a>
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" style="font-size:1.15rem;">✏️ Edit Reply</h1>
+      <p class="page-subtitle">
+        Ticket #{{ ticket.id }} — {{ ticket.subject }}
+        &nbsp;·&nbsp; {{ ticket.requester_name }}
+      </p>
+    </div>
+  </div>
+
+  <div class="edit-layout">
+
+    <!-- LEFT: Context panel -->
+    <div>
+      <div class="card" style="padding:1.25rem;">
+        <div style="font-size:.78rem;font-weight:600;color:var(--text-muted);
+                    text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem;">
+          📩 Original Message
+        </div>
+        <div class="original-scroll">{{ ticket.description or '(no description)' }}</div>
+
+        {% if ticket.conversations %}
+        <div class="thread-preview" style="max-height:280px;overflow-y:auto;">
+          <div style="font-size:.78rem;font-weight:600;color:var(--text-muted);
+                      text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem;">
+            💬 Thread ({{ ticket.conversation_count }})
+          </div>
+          {% for msg in ticket.conversations %}
+          <div class="thread-bubble {{ 'agent' if not msg.is_customer_reply else 'customer' }}">
+            <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-muted);">
+              <span>{{ '→ Agent' if not msg.is_customer_reply else '← Customer' }} · {{ msg.author_email }}</span>
+              <span>{{ msg.created_at[:10] if msg.created_at else '' }}</span>
+            </div>
+            <div class="thread-bubble-body">{{ msg.body_text or '' }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- RIGHT: Edit form -->
+    <div>
+      <div class="card" style="padding:1.5rem;">
+
+        <div class="policy-banner">
+          ✅ Policy is applied automatically. Your edits override the AI draft — make sure they stay policy-compliant.
+        </div>
+
+        <form method="POST" id="editForm">
+          {% if date_filter %}
+          <input type="hidden" name="date_filter" value="{{ date_filter }}">
+          {% endif %}
+
+          <!-- Reply body -->
+          <div class="form-group">
+            <label class="form-label" for="reply_body">Reply Body</label>
+            <textarea class="form-control" id="reply_body" name="reply_body"
+                      oninput="updateCount()"
+                      placeholder="Write your reply here...">{{ draft or '' }}</textarea>
+            <div class="char-count" id="charCount">0 characters</div>
+          </div>
+
+          <!-- Tone hint (optional) -->
+          <div class="form-group">
+            <label class="form-label" for="tone_hint">Regeneration Hint <span style="font-weight:400;text-transform:none;">(optional — describe what to change)</span></label>
+            <input type="text" class="form-control" id="tone_hint"
+                   placeholder="e.g. 'be more empathetic', 'mention the exchange process', 'shorter'">
+          </div>
+
+          <!-- CC -->
+          <div class="form-group">
+            <label class="form-label" for="cc_display">CC (optional)</label>
+            <input type="text" class="form-control" id="cc_display"
+                   placeholder="cc@example.com, another@example.com">
+          </div>
+
+          <!-- Action buttons -->
+          <div style="display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.5rem;">
+
+            <button type="submit" class="btn btn-primary" name="action" value="save">
+              💾 Save Draft
+            </button>
+
+            <button type="button" class="btn btn-ghost" id="regenBtn" onclick="regenWithHint()">
+              🔄 Regenerate
+            </button>
+
+            <button type="button" class="btn btn-success" id="sendBtn" onclick="sendNow()">
+              ✉️ Save &amp; Send
+            </button>
+
+            <a href="{{ back_url if back_url else url_for('freshdesk_ticket_detail', ticket_id=ticket.id) }}"
+               class="btn btn-ghost">
+              Cancel
+            </a>
+
+          </div>
+
+          <!-- Hidden send form -->
+          <form method="POST"
+                action="{{ url_for('freshdesk_send_reply', ticket_id=ticket.id) }}"
+                id="hiddenSendForm" style="display:none;">
+            <input type="hidden" name="body" id="hiddenBody">
+            <input type="hidden" name="cc_emails" id="hiddenCC">
+          </form>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function updateCount() {
+    const len = document.getElementById('reply_body').value.length;
+    document.getElementById('charCount').textContent = len.toLocaleString() + ' characters';
+  }
+  updateCount();
+
+  function regenWithHint() {
+    const btn  = document.getElementById('regenBtn');
+    const hint = document.getElementById('tone_hint').value.trim();
+
+    btn.disabled = true;
+    btn.textContent = '⏳ Regenerating...';
+
+    {% if date_filter %}
+    const regenUrl = "{{ url_for('freshdesk_digest_regenerate', ticket_id=ticket.id) }}?date={{ date_filter }}";
+    {% else %}
+    const regenUrl = "{{ url_for('freshdesk_regenerate_draft', ticket_id=ticket.id) }}";
+    {% endif %}
+
+    fetch(regenUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hint: hint, date: '{{ date_filter or '' }}' })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('reply_body').value = data.draft;
+        updateCount();
+        btn.textContent = '✓ Done';
+        setTimeout(() => { btn.disabled = false; btn.textContent = '🔄 Regenerate'; }, 2000);
+      } else {
+        alert('Regeneration failed: ' + data.message);
+        btn.disabled = false;
+        btn.textContent = '🔄 Regenerate';
+      }
+    })
+    .catch(() => {
+      alert('Request failed. Is the server running?');
+      btn.disabled = false;
+      btn.textContent = '🔄 Regenerate';
+    });
+  }
+
+  function sendNow() {
+    const body = document.getElementById('reply_body').value.trim();
+    const cc   = document.getElementById('cc_display').value.trim();
+
+    if (!body) { alert('Reply body cannot be empty.'); return; }
+    if (!confirm('Send this reply to {{ ticket.requester_email }}?')) return;
+
+    document.getElementById('hiddenBody').value = body;
+    document.getElementById('hiddenCC').value   = cc;
+    document.getElementById('hiddenSendForm').submit();
+  }
+</script>
+{% endblock %}

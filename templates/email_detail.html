@@ -1,0 +1,470 @@
+{% extends "base.html" %}
+
+{% block title %}{{ email.subject }} — Email Agent{% endblock %}
+
+{% block extra_styles %}
+<style>
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+@media (max-width: 768px) {
+  .detail-grid { grid-template-columns: 1fr; }
+}
+
+.meta-row {
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+  padding: .6rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: .875rem;
+}
+
+.meta-row:last-child { border-bottom: none; }
+
+.meta-label {
+  min-width: 90px;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  padding-top: .1rem;
+}
+
+.email-body {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  font-size: .875rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.draft-body {
+  background: rgba(108,99,255,.07);
+  border: 1px solid rgba(108,99,255,.25);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  font-size: .875rem;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text);
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.section-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: .75rem;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.action-bar {
+  display: flex;
+  gap: .75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .875rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+
+.back-link:hover { color: var(--text); }
+
+.ai-note {
+  background: rgba(59,130,246,.08);
+  border: 1px solid rgba(59,130,246,.2);
+  border-radius: 8px;
+  padding: .75rem 1rem;
+  font-size: .8rem;
+  color: var(--blue);
+  margin-bottom: 1rem;
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <a href="{{ url_for('dashboard') }}" class="back-link">← Back to Dashboard</a>
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title" style="font-size:1.2rem;">{{ email.subject }}</h1>
+      <p class="page-subtitle">
+        From {{ email.sender or email.sender_email }} &nbsp;·&nbsp;
+        {{ email.received_at or '' }}
+      </p>
+    </div>
+    <span class="badge badge-{{ email.intent | lower | replace(' ', '-') }}"
+          style="font-size:.8rem; padding:.35rem .9rem;">
+      {{ email.intent or 'General' }}
+    </span>
+  </div>
+
+  <div class="detail-grid">
+
+    <!-- ── LEFT: ORIGINAL EMAIL ── -->
+    <div class="card">
+      <div class="section-label">📩 Original Email</div>
+
+      <div class="meta-row">
+        <span class="meta-label">From</span>
+        <span>{{ email.sender or '—' }}
+          <span style="color:var(--text-muted)">&lt;{{ email.sender_email or '' }}&gt;</span>
+        </span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">To</span>
+        <span>{{ email.recipient or '—' }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Subject</span>
+        <span>{{ email.subject }}</span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Date</span>
+        <span>{{ email.received_at or '—' }}</span>
+      </div>
+
+      <div style="margin-top:1rem;">
+        <div class="email-body">{{ email.body }}</div>
+      </div>
+    </div>
+
+    <!-- ── RIGHT: AI DRAFT ── -->
+    <div class="card">
+      <div class="section-label">🤖 AI-Drafted Reply</div>
+
+      <div class="ai-note">
+        ℹ️ This reply was drafted by AI using Freshdesk CS guidelines.
+        Review before sending.
+      </div>
+
+      <div class="draft-body">{{ email.draft or 'No draft generated yet.' }}</div>
+
+      <!-- ATTACHMENTS (if any) -->
+      {% if email.attachments %}
+        <div style="margin-top:1rem;">
+          <div class="section-label">📎 Attachments</div>
+          {% for att in email.attachments %}
+            <div style="font-size:.8rem; color:var(--text-muted); padding:.3rem 0;">
+              📄 {{ att.filename }}
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <!-- ACTION BAR: EDIT + SEND -->
+      <div class="action-bar">
+
+        <a href="{{ url_for('edit_reply', email_id=email.id) }}"
+           class="btn btn-warning">
+          ✏️ Edit Reply
+        </a>
+
+        {% if email.status != 'sent' %}
+          <form method="POST"
+                action="{{ url_for('send_reply', email_id=email.id) }}"
+                style="margin:0"
+                onsubmit="return confirm('Send this reply now?')">
+            <button class="btn btn-success" type="submit">
+              ✉️ Send Reply
+            </button>
+          </form>
+        {% else %}
+          <span class="btn btn-ghost" style="opacity:.5; cursor:default;">
+            ✓ Already Sent
+          </span>
+        {% endif %}
+
+        <form method="POST"
+              action="{{ url_for('regenerate_draft', email_id=email.id) }}"
+              style="margin:0"
+              id="regenForm">
+          <button class="btn btn-ghost" type="submit"
+                  onclick="submitRegen(event)">
+            🔄 Regenerate
+          </button>
+        </form>
+
+        <!-- F2: Verified Regenerate button -->
+        <button class="btn btn-ghost" type="button"
+                onclick="toggleVerifiedPanel()"
+                style="border-color:rgba(234,179,8,.4); color:#ca8a04;"
+                title="Use when customer provided their account email">
+          🔑 Verify &amp; Regenerate
+        </button>
+
+        <!-- F4: Product Recommendations button -->
+        <button class="btn btn-ghost" id="recsBtn" onclick="fetchRecommendations()"
+                style="border-color:rgba(99,102,241,.4); color:var(--accent);">
+          🛍️ Get Recommendations
+        </button>
+
+      </div>
+
+      <!-- F2: Verified email panel (hidden until toggled) -->
+      <div id="verifiedPanel" style="display:none; margin-top:1rem; padding:1rem; border:1px solid rgba(234,179,8,.35); border-radius:8px; background:rgba(234,179,8,.05);">
+        <div style="font-size:.82rem; font-weight:600; color:#ca8a04; margin-bottom:.6rem;">
+          🔑 Verify Customer Identity &amp; Regenerate
+        </div>
+        <p style="font-size:.8rem; color:var(--text-muted); margin-bottom:.75rem;">
+          Enter the email address the customer confirmed they used when placing the order.
+          The system will re-check ownership against ShipStation before generating the full reply.
+        </p>
+        <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+          <input type="email" id="verifiedEmailInput"
+                 placeholder="customer@example.com"
+                 style="flex:1; min-width:220px; padding:.45rem .75rem; border-radius:6px;
+                        border:1px solid var(--border); background:var(--card-bg);
+                        color:var(--text); font-size:.85rem;" />
+          <button class="btn btn-ghost" id="verifiedRegenBtn"
+                  onclick="regenerateVerified()"
+                  style="border-color:rgba(234,179,8,.5); color:#ca8a04; white-space:nowrap;">
+            ✅ Confirm &amp; Generate
+          </button>
+        </div>
+        <div id="verifiedMsg" style="margin-top:.6rem; font-size:.8rem; display:none;"></div>
+      </div>
+
+      <!-- F4: Recommendations panel (hidden until loaded) -->
+      <div id="recsPanel" style="display:none; margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid var(--border);">
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:.75rem; flex-wrap:wrap; gap:.5rem;">
+          <div class="section-label" style="margin-bottom:0;">🛍️ Product Recommendations</div>
+          <button class="btn btn-ghost" id="recsRegenBtn" onclick="regenRecommendations()"
+                  style="font-size:.78rem; padding:.25rem .7rem;">
+            🔄 Refresh
+          </button>
+        </div>
+        <div id="recsContent"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── F2: Toggle verified email panel ──────────────────────────────
+  function toggleVerifiedPanel() {
+    const panel = document.getElementById('verifiedPanel');
+    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    if (panel.style.display === 'block') {
+      document.getElementById('verifiedEmailInput').focus();
+    }
+  }
+
+  // ── F2: Regenerate with verified email ───────────────────────────
+  function regenerateVerified() {
+    const input   = document.getElementById('verifiedEmailInput');
+    const btn     = document.getElementById('verifiedRegenBtn');
+    const msgBox  = document.getElementById('verifiedMsg');
+    const email   = input.value.trim();
+
+    if (!email) {
+      showVerifiedMsg('Please enter the customer\'s account email.', 'warning');
+      return;
+    }
+
+    btn.disabled     = true;
+    btn.textContent  = '⏳ Checking...';
+    msgBox.style.display = 'none';
+
+    fetch("{{ url_for('regenerate_draft_verified', email_id=email.id) }}", {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify({ verified_email: email }),
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        // ✅ Verified — update the draft in the editor
+        const draftEl = document.querySelector('.draft-body') || document.querySelector('[name="draft_text"]');
+        if (draftEl) {
+          if (draftEl.tagName === 'TEXTAREA') draftEl.value   = data.draft;
+          else                                draftEl.textContent = data.draft;
+        }
+        showVerifiedMsg('✅ Identity verified — full draft generated.', 'success');
+        btn.textContent = '✅ Verified';
+        setTimeout(() => {
+          btn.disabled    = false;
+          btn.textContent = '✅ Confirm & Generate';
+          // Collapse panel after success
+          document.getElementById('verifiedPanel').style.display = 'none';
+        }, 3000);
+      } else {
+        // ❌ Mismatch or error
+        const reason  = data.reason || '';
+        const errText = data.error  || 'Verification failed.';
+        showVerifiedMsg('❌ ' + errText, 'error');
+        btn.disabled    = false;
+        btn.textContent = '✅ Confirm & Generate';
+      }
+    })
+    .catch(err => {
+      showVerifiedMsg('❌ Network error: ' + err, 'error');
+      btn.disabled    = false;
+      btn.textContent = '✅ Confirm & Generate';
+    });
+  }
+
+  function showVerifiedMsg(text, type) {
+    const box = document.getElementById('verifiedMsg');
+    const colors = {
+      success: '#16a34a',
+      error:   '#dc2626',
+      warning: '#ca8a04',
+    };
+    box.style.color   = colors[type] || 'var(--text)';
+    box.textContent   = text;
+    box.style.display = 'block';
+  }
+
+  // ── Regenerate draft ──────────────────────────────────────────────
+  function submitRegen(e) {
+    e.preventDefault();
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = '⏳ Regenerating...';
+
+    fetch("{{ url_for('regenerate_draft', email_id=email.id) }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        document.querySelector('.draft-body').textContent = data.draft;
+        btn.textContent = '✓ Done';
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = '🔄 Regenerate';
+        }, 2000);
+      } else {
+        alert('Failed to regenerate: ' + data.message);
+        btn.disabled = false;
+        btn.textContent = '🔄 Regenerate';
+      }
+    });
+  }
+
+  // ── F4: Product recommendations ───────────────────────────────────
+  function _renderRecs(products) {
+    const container = document.getElementById('recsContent');
+    if (!products || products.length === 0) {
+      container.innerHTML = '<p style="font-size:.85rem; color:var(--text-muted); padding:.5rem 0;">No recommendations found for this order.</p>';
+      return;
+    }
+    const cards = products.map(p => `
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:.75rem;
+                  background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius);
+                  padding:.75rem 1rem; margin-bottom:.6rem;">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:.875rem; font-weight:600; color:var(--text); margin-bottom:.2rem;
+                      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.title}</div>
+          <div style="font-size:.82rem; color:var(--accent); font-weight:500;">${p.price}</div>
+        </div>
+        <a href="${p.url}" target="_blank" rel="noopener"
+           style="flex-shrink:0; font-size:.78rem; padding:.3rem .75rem;
+                  background:rgba(108,99,255,.12); border:1px solid rgba(108,99,255,.3);
+                  border-radius:6px; color:var(--accent); text-decoration:none; white-space:nowrap;">
+          View →
+        </a>
+      </div>
+    `).join('');
+    container.innerHTML = cards;
+  }
+
+  function _setRecsLoading(loading) {
+    const btn      = document.getElementById('recsBtn');
+    const regenBtn = document.getElementById('recsRegenBtn');
+    if (loading) {
+      btn.disabled      = true;
+      btn.textContent   = '⏳ Loading...';
+      regenBtn.disabled = true;
+    } else {
+      btn.disabled      = false;
+      btn.textContent   = '🛍️ Get Recommendations';
+      regenBtn.disabled = false;
+    }
+  }
+
+  function fetchRecommendations() {
+    _setRecsLoading(true);
+    fetch("{{ url_for('email_recommendations', email_id=email.id) }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      _setRecsLoading(false);
+      document.getElementById('recsPanel').style.display = 'block';
+      if (data.success) {
+        _renderRecs(data.recommendations);
+      } else {
+        document.getElementById('recsContent').innerHTML =
+          `<p style="font-size:.85rem; color:#ef4444; padding:.5rem 0;">Error: ${data.message}</p>`;
+      }
+    })
+    .catch(err => {
+      _setRecsLoading(false);
+      document.getElementById('recsPanel').style.display = 'block';
+      document.getElementById('recsContent').innerHTML =
+        '<p style="font-size:.85rem; color:#ef4444; padding:.5rem 0;">Request failed. Is the server running?</p>';
+    });
+  }
+
+  function regenRecommendations() {
+    const btn = document.getElementById('recsRegenBtn');
+    btn.disabled    = true;
+    btn.textContent = '⏳ Refreshing...';
+    fetch("{{ url_for('email_recommendations_regenerate', email_id=email.id) }}", {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled    = false;
+      btn.textContent = '🔄 Refresh';
+      if (data.success) {
+        _renderRecs(data.recommendations);
+      } else {
+        document.getElementById('recsContent').innerHTML =
+          `<p style="font-size:.85rem; color:#ef4444; padding:.5rem 0;">Error: ${data.message}</p>`;
+      }
+    })
+    .catch(() => {
+      btn.disabled    = false;
+      btn.textContent = '🔄 Refresh';
+    });
+  }
+</script>
+{% endblock %}

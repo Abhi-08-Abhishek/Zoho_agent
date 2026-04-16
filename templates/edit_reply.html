@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Reply — {{ email.subject }}{% endblock %}
+
+{% block extra_styles %}
+<style>
+.edit-layout {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .edit-layout { grid-template-columns: 1fr; }
+}
+
+.original-scroll {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  font-size: .82rem;
+  color: var(--text-muted);
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-label {
+  display: block;
+  font-size: .78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--text-muted);
+  margin-bottom: .5rem;
+}
+
+.form-control {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: 'Inter', sans-serif;
+  font-size: .875rem;
+  padding: .75rem 1rem;
+  transition: border-color .18s;
+  outline: none;
+}
+
+.form-control:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(108,99,255,.15);
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 320px;
+  line-height: 1.7;
+}
+
+.file-drop {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 2rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .18s, background .18s;
+  background: transparent;
+}
+
+.file-drop:hover,
+.file-drop.drag-over {
+  border-color: var(--accent);
+  background: rgba(108,99,255,.05);
+}
+
+.file-drop input[type="file"] {
+  display: none;
+}
+
+.file-drop-icon { font-size: 2rem; margin-bottom: .5rem; }
+.file-drop-text { font-size: .875rem; color: var(--text-muted); }
+.file-drop-text span { color: var(--accent); cursor: pointer; }
+
+.file-list {
+  margin-top: .75rem;
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: .45rem .75rem;
+  font-size: .8rem;
+}
+
+.file-item-name { display: flex; align-items: center; gap: .4rem; }
+
+.file-remove {
+  background: none;
+  border: none;
+  color: var(--red);
+  cursor: pointer;
+  font-size: .9rem;
+  padding: 0 .2rem;
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  padding: .25rem .75rem;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+.section-label {
+  font-size: .78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  margin-bottom: .75rem;
+}
+
+.form-footer {
+  display: flex;
+  gap: .75rem;
+  align-items: center;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.char-count {
+  margin-left: auto;
+  font-size: .75rem;
+  color: var(--text-muted);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  font-size: .875rem;
+  color: var(--text-muted);
+  margin-bottom: 1.25rem;
+}
+.back-link:hover { color: var(--text); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <a href="{{ url_for('email_detail', email_id=email.id) }}" class="back-link">
+    ← Back to Email
+  </a>
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">✏️ Edit Draft Reply</h1>
+      <p class="page-subtitle">{{ email.subject }}</p>
+    </div>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+      <span class="meta-chip">📨 {{ email.sender }}</span>
+      <span class="badge badge-{{ email.intent | lower | replace(' ', '-') }}">
+        {{ email.intent or 'General' }}
+      </span>
+    </div>
+  </div>
+
+  <div class="edit-layout">
+
+    <!-- LEFT: ORIGINAL MESSAGE (read-only) -->
+    <div class="card">
+      <div class="section-label">📩 Original Message</div>
+      <div style="margin-bottom:.75rem; display:flex; flex-wrap:wrap; gap:.4rem;">
+        <span class="meta-chip">From: {{ email.sender_name or email.sender }}</span>
+        <span class="meta-chip">{{ email.received_at or '' }}</span>
+      </div>
+      <div class="original-scroll">{{ email.body }}</div>
+    </div>
+
+    <!-- RIGHT: EDIT FORM -->
+    <div class="card">
+      <form method="POST"
+            action="{{ url_for('edit_reply', email_id=email.id) }}"
+            enctype="multipart/form-data"
+            id="editForm">
+
+        <!-- REPLY BODY -->
+        <div class="form-group">
+          <label class="form-label" for="reply_body">✍️ Your Reply</label>
+          <textarea class="form-control"
+                    id="reply_body"
+                    name="reply_body"
+                    placeholder="Write your reply here..."
+                    oninput="updateCount(this)">{{ email.draft_reply or '' }}</textarea>
+        </div>
+
+        <!-- FILE ATTACHMENTS -->
+        <div class="form-group">
+          <label class="form-label">📎 Attachments (docs, photos)</label>
+
+          <div class="file-drop"
+               id="fileDrop"
+               onclick="document.getElementById('fileInput').click()"
+               ondragover="dragOver(event)"
+               ondragleave="dragLeave(event)"
+               ondrop="dropFiles(event)">
+
+            <input type="file"
+                   id="fileInput"
+                   name="attachments"
+                   multiple
+                   accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
+                   onchange="handleFiles(this.files)"/>
+
+            <div class="file-drop-icon">📁</div>
+            <div class="file-drop-text">
+              Drag & drop files here, or <span>browse</span>
+            </div>
+            <div style="font-size:.72rem; color:var(--text-muted); margin-top:.3rem;">
+              Images, PDF, Word, Excel, CSV, TXT
+            </div>
+          </div>
+
+          <div class="file-list" id="fileList"></div>
+        </div>
+
+        <!-- FORM FOOTER -->
+        <div class="form-footer">
+          <button type="submit" name="action" value="draft" class="btn btn-primary">
+            💾 Save Draft
+          </button>
+
+          <a href="{{ url_for('email_detail', email_id=email.id) }}"
+             class="btn btn-ghost">
+            Cancel
+          </a>
+
+          <button type="submit" name="action" value="send"
+                  class="btn btn-success"
+                  onclick="return confirm('Send this reply now?')">
+            ✉️ Save & Send
+          </button>
+
+          <span class="char-count" id="charCount">0 chars</span>
+        </div>
+
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // CHARACTER COUNTER
+  function updateCount(el) {
+    document.getElementById('charCount').textContent = el.value.length + ' chars';
+  }
+  updateCount(document.getElementById('reply_body'));
+
+  // DRAG & DROP
+  let selectedFiles = [];
+
+  function dragOver(e) {
+    e.preventDefault();
+    document.getElementById('fileDrop').classList.add('drag-over');
+  }
+
+  function dragLeave(e) {
+    document.getElementById('fileDrop').classList.remove('drag-over');
+  }
+
+  function dropFiles(e) {
+    e.preventDefault();
+    dragLeave(e);
+    handleFiles(e.dataTransfer.files);
+  }
+
+  function handleFiles(files) {
+    Array.from(files).forEach(f => {
+      if (!selectedFiles.find(sf => sf.name === f.name && sf.size === f.size)) {
+        selectedFiles.push(f);
+      }
+    });
+    renderFileList();
+    syncFileInput();
+  }
+
+  function removeFile(index) {
+    selectedFiles.splice(index, 1);
+    renderFileList();
+    syncFileInput();
+  }
+
+  function renderFileList() {
+    const list = document.getElementById('fileList');
+    list.innerHTML = '';
+    selectedFiles.forEach((f, i) => {
+      const icon = f.type.startsWith('image/') ? '🖼️' : '📄';
+      const size = (f.size / 1024).toFixed(1) + ' KB';
+      list.innerHTML += `
+        <div class="file-item">
+          <div class="file-item-name">
+            <span>${icon}</span>
+            <span>${f.name}</span>
+            <span style="color:var(--text-muted);font-size:.72rem;">(${size})</span>
+          </div>
+          <button class="file-remove" type="button" onclick="removeFile(${i})" title="Remove">✕</button>
+        </div>`;
+    });
+  }
+
+  function syncFileInput() {
+    const dt = new DataTransfer();
+    selectedFiles.forEach(f => dt.items.add(f));
+    document.getElementById('fileInput').files = dt.files;
+  }
+</script>
+{% endblock %}

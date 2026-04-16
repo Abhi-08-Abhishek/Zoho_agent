@@ -1,0 +1,190 @@
+The Dress Outlet - Customer Support Agent Guidelines
+Shipping, Returns & Exchanges Policy Reference Guide
+
+SECTION 1: SHIPPING POLICY
+Processing Time
+
+⚠️ Always remind customers: Shipping time begins from when the order is SHIPPED, not when it's placed
+Allow 1-2 business days for order processing before shipment
+
+High-Value Orders
+
+Orders of $500 USD or more require a signature upon delivery
+Always flag this to customers ordering high-value items
+
+
+Domestic (USA) Shipping Rates & Timeframes
+Shipping MethodCostDelivery TimeGround Shipping (Orders $29+)FREE3-5 Business DaysStandard$9.953-7 Business DaysExpedited$39.992-3 Business Days
+
+📌 Agent Note: Overnight shipping may be available - direct customers to call 213-642-1003 for availability
+
+
+International Shipping Rates & Timeframes
+DestinationCostDelivery TimeOrders $99 USD+FREE3-10 Business DaysCanada$39.99 USD3-8 Business DaysWorldwide$59.99 USD3-5 Business Days
+
+Contact Channels for Shipping Inquiries
+MethodDetails📞 Call213-642-1003💬 Text213-642-1004📧 Emailinfo@thedressoutlet.com💻 Live ChatAvailable on website📮 Write532 East 11th Street, Los Angeles CA 90015
+
+SECTION 2: RETURNS & EXCHANGES POLICY
+⚡ Quick Reference - Key Rules to Always Remember
+
+Customer must contact us within 7 days of delivery
+Approved returns must be shipped back within 14 days of approval
+International orders = FINAL SALE (no returns/exchanges)
+SALE/FINAL SALE items = no returns or exchanges, ever
+Only ONE exchange per original order
+Customer pays return shipping costs
+
+
+Return Eligibility - Decision Tree
+Is the item marked FINAL SALE or SALE?
+        │
+       YES → ❌ NOT ELIGIBLE for return, exchange, or store credit
+        │
+        NO
+        │
+        ▼
+Is it an International Order?
+        │
+       YES → ❌ FINAL SALE (unless incorrect item was sent)
+        │
+        NO
+        │
+        ▼
+Was contact made within 7 days of delivery?
+        │
+        NO → ❌ Return request CANNOT be approved
+        │
+       YES
+        │
+        ▼
+Is it a The Dress Outlet collection item?
+        │
+       YES → ✅ ELIGIBLE for Refund (with 20% restocking fee),
+             Exchange (no restocking fee), or
+             Store Credit (10% restocking fee)
+        │
+        NO → ✅ ELIGIBLE for Exchange or Store Credit ONLY
+             (No cash refund available)
+
+Restocking Fees Summary
+Return TypeRestocking FeeRefund20%Store Credit10%ExchangeFREE (No fee)Special Order Items Higher fee - communicated individually
+
+📌 Agent Note: For special order items, always inform the customer of the restocking fee via email, phone, or text and get their approval before finalizing
+
+
+Exchange Policy - Key Rules
+
+Limited to ONE exchange per original order
+Items received through an exchange are automatically FINAL SALE
+Exchanged items cannot be returned or exchanged again
+
+
+Store Credit Policy - Key Rules
+
+Issued as a digital gift card
+Valid for 5 years from issue date
+Issued for the purchase amount minus 10% restocking fee
+Items purchased with store credit are FINAL SALE
+Store credit cannot be refunded - it will always remain store credit
+Store credit cannot be combined with coupon or discount codes
+No extensions or reissues for expired store credit
+Not redeemable for cash (except where required by law)
+
+
+SECTION 3: RETURN PROCESS - STEP BY STEP
+For Agents Processing a Return Request:
+Step 1: Verify Eligibility
+
+ Confirm item is NOT marked as FINAL SALE or SALE
+ Confirm order is domestic (US or US territories)
+ Confirm customer is contacting within 7 days of delivery
+ Confirm item has not been worn, damaged, or had tags removed
+
+Step 2: Determine Return Type
+
+Ask the customer: Do they want a refund, exchange, or store credit?
+Clearly explain applicable restocking fees before proceeding
+
+Step 3: Approve & Issue RMA
+
+Once approved, issue an RMA (Return Merchandise Authorization) form
+Instruct customer to include the RMA form in their return package
+
+Step 4: Provide Return Instructions
+Communicate the following to the customer:
+
+"Please make sure the item has all original tags attached, is unworn, and is placed back in the original plastic bag. Ship it back to us within 14 days of approval. You are responsible for the return shipping label unless the item was received damaged or incorrect."
+
+Step 5: Processing
+
+Once item is received and inspected, issue the approved exchange, store credit, or refund
+Remind customer processing takes time after receipt
+
+
+SECTION 4: SPECIAL SITUATIONS & HOW TO HANDLE THEM
+🔴 Damaged or Incorrect Item Received
+
+Customer must report immediately upon receipt
+Replacement will be sent in the same style, size, and color
+Return shipping label is provided by us in this case
+International orders are eligible for return/exchange if we sent the wrong item
+
+🔴 Late Return Request (After 7 Days)
+
+Politely inform the customer that the return window has passed
+Do not approve the return
+Offer alternatives if applicable (e.g., note the policy for future reference)
+Escalate to a supervisor if customer pushes back
+
+🔴 Return Sent After 14-Day Approval Window
+
+Returns sent after 14 days of approval will be rejected
+Package will be returned to customer at their expense
+Communicate this clearly to prevent disputes
+
+🔴 International Order Return Request
+
+Politely inform customer that international orders are final sale
+Exception: If we sent the wrong item, a return/exchange is eligible
+Script: "We're sorry for the inconvenience. Unfortunately, international orders are considered final sale and are not eligible for returns or exchanges unless we made an error with your order. If you received an incorrect item, please contact us right away and we'll make it right!"
+
+🔴 Final Sale Item Return Request
+
+Clearly and empathetically communicate that FINAL SALE items cannot be returned, exchanged, or credited
+Script: "We completely understand your frustration. Unfortunately, items marked as SALE or FINAL SALE are not eligible for returns or exchanges per our policy. We'd be happy to help you with any other concerns!"
+
+🔴 Gift Card/Store Credit Expiration Inquiry
+
+Validity: 5 years from issue date
+No extensions or reissues are provided (except where required by law)
+If expired, politely communicate the policy and escalate if needed
+
+🔴 Requests to Combine Store Credit with Discount Codes
+
+Store credit cannot be combined with coupon or discount codes
+Politely inform the customer and let them choose which they prefer to use
+
+
+SECTION 5: KEY SCRIPTS FOR COMMON SITUATIONS
+General Return Inquiry
+
+"Thank you for reaching out! To be eligible for a return, the item must not be marked as FINAL SALE, and you must request the return within 7 days of delivery. Once approved, the item must be shipped back within 14 days. Would you like me to help you start the return process?"
+
+Explaining Restocking Fees
+
+"Just so you're aware, if you'd like a refund, a 20% restocking fee will apply. If you prefer store credit, the fee is only 10%. Exchanges have no restocking fee at all! Which option works best for you?"
+
+Confirming Return Requirements
+
+"Before sending your item back, please make sure all original tags are still attached, the item hasn't been worn, and it's placed back in the original plastic bag. You'll also need to include the RMA form we'll send you."
+
+
+SECTION 6: CONTACT & ESCALATION
+Contact MethodDetails📞 Phone213-642-1003💬 Text213-642-1004📧 Emailinfo@thedressoutlet.com🌐 Returns PortalAvailable on website💻 Live ChatAvailable on website
+
+⚠️ Escalation Note: If a customer is dissatisfied and the situation cannot be resolved using standard policy, escalate to a supervisor. The company reserves the right to update or adjust policies on a case-by-case basis.
+
+
+Last Updated: Based on current published policies at thedressoutlet.com
+This guide is for internal use by customer support agents only

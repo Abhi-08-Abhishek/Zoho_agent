@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+{% macro img_src(url, ct) %}{% if url and url.startswith('data:') %}{{ url }}{% elif url %}/freshdesk/image-proxy?url={{ url | urlencode }}&ct={{ ct | urlencode }}{% endif %}{% endmacro %}
+{% block title %}Ticket #{{ ticket.id }} — Digest{% endblock %}
+
+{% block extra_styles %}
+<style>
+  .dt-wrap { max-width: 960px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+
+  /* ── HEADER CARD ── */
+  .dt-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    position: relative;
+  }
+  .dt-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  .dt-badges { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-bottom: .6rem; }
+  .dt-badge {
+    padding: .2rem .65rem; border-radius: 99px;
+    font-size: .72rem; font-weight: 600;
+  }
+  .dt-subject { font-size: 1.25rem; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .dt-fd-link {
+    display: inline-flex; align-items: center; gap: .3rem;
+    font-size: .78rem; color: var(--text-muted);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: .3rem .75rem; text-decoration: none; white-space: nowrap;
+    transition: all .15s;
+  }
+  .dt-fd-link:hover { color: var(--accent); border-color: var(--accent); }
+
+  /* ── META GRID ── */
+  .dt-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: .75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .dt-meta-item label {
+    display: block; font-size: .7rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .06em;
+    color: var(--text-muted); margin-bottom: .2rem;
+  }
+  .dt-meta-item .val { font-size: .88rem; color: var(--text); }
+  .dt-meta-item .val-sub { font-size: .78rem; color: var(--text-muted); margin-top: .1rem; }
+
+  /* ── SECTION CARD ── */
+  .dt-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .dt-section-label {
+    font-size: .72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--text-muted);
+    margin-bottom: .85rem; display: flex; align-items: center; gap: .4rem;
+  }
+
+  /* ── AI SUMMARY ── */
+  .dt-ai-summary {
+    background: linear-gradient(135deg, #1e293b, #1a2035);
+    border: 1px solid #334155;
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+  .dt-ai-label { font-size: .72rem; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .07em; margin-bottom: .4rem; }
+  .dt-ai-text  { font-size: .92rem; color: var(--text); line-height: 1.65; }
+
+  /* ── MESSAGE BODY ── */
+  .dt-msg-body {
+    font-size: .875rem; line-height: 1.75; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+    max-height: 240px; overflow-y: auto;
+  }
+  .dt-msg-body.expanded { max-height: none; }
+
+  .dt-expand-btn {
+    font-size: .78rem; color: var(--accent); cursor: pointer;
+    background: none; border: none; padding: .3rem 0;
+    margin-top: .4rem; display: inline-block;
+  }
+
+  /* ── THREAD ── */
+  .dt-thread { margin-bottom: 1.25rem; }
+  .dt-thread-label {
+    font-size: .72rem; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .07em; color: var(--text-muted);
+    margin-bottom: .85rem; display: flex; align-items: center; gap: .5rem;
+  }
+  .dt-msg { display: flex; gap: .75rem; margin-bottom: .85rem; }
+  .dt-msg.agent  { flex-direction: row-reverse; }
+  .dt-msg.customer { flex-direction: row; }
+  .dt-avatar {
+    flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .72rem; color: #fff; font-weight: 700;
+  }
+  .dt-avatar.agent-av   { background: var(--accent); }
+  .dt-avatar.customer-av { background: #334155; }
+  .dt-bubble-wrap { flex: 1; max-width: 82%; }
+  .dt-bubble-meta {
+    font-size: .72rem; color: var(--text-muted);
+    margin-bottom: .3rem; display: flex; align-items: center; gap: .4rem;
+  }
+  .dt-msg.agent  .dt-bubble-meta { justify-content: flex-end; }
+  .dt-role-chip {
+    font-size: .67rem; font-weight: 600; padding: .1rem .4rem;
+    border-radius: 4px; text-transform: uppercase;
+  }
+  .dt-role-chip.agent-chip    { background: rgba(108,99,255,.15); color: #a5b4fc; }
+  .dt-role-chip.customer-chip { background: rgba(71,85,105,.3);   color: #94a3b8; }
+  .dt-bubble {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: .75rem 1rem; font-size: .875rem; line-height: 1.65;
+    white-space: pre-wrap; word-break: break-word;
+    max-height: 220px; overflow-y: auto;
+  }
+  .dt-bubble.agent-bubble    { background: var(--surface2); border-left: 3px solid var(--accent); }
+  .dt-bubble.customer-bubble { background: var(--surface);  border-left: 3px solid #475569; }
+  .dt-bubble.note-bubble     { background: rgba(245,158,11,.06); border-left: 3px solid var(--yellow); }
+
+  /* ── DRAFT ── */
+  .dt-draft-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+  }
+  .dt-draft-box {
+    background: rgba(108,99,255,.06);
+    border: 1px solid rgba(108,99,255,.25);
+    border-radius: 8px;
+    padding: 1.25rem;
+    font-size: .875rem; line-height: 1.75;
+    white-space: pre-wrap; word-break: break-word;
+    color: var(--text);
+    max-height: 340px; overflow-y: auto;
+    margin-bottom: 1rem;
+  }
+  .dt-draft-footer {
+    display: flex; gap: .6rem; flex-wrap: wrap;
+    align-items: center; padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .dt-char-count { font-size: .75rem; color: var(--text-muted); margin-left: auto; }
+
+  /* ── TAGS ── */
+  .dt-tag {
+    display: inline-block; font-size: .7rem;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text-muted); border-radius: 4px;
+    padding: .15rem .5rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set urgency = ticket.ai_urgency_score | default(1) %}
+{% set urgency_color = '#ef4444' if urgency == 3 else ('#f59e0b' if urgency == 2 else '#22c55e') %}
+{% set urgency_icon  = '🔴' if urgency == 3 else ('🟡' if urgency == 2 else '🟢') %}
+{% set fd_domain = config.FRESHDESK_DOMAIN if config is defined else 'thedressoutlet.freshdesk.com' %}
+
+<div class="dt-wrap">
+
+  {# ── BACK LINK ── #}
+  <a href="/freshdesk/digest?date={{ date_filter }}"
+     style="display:inline-flex;align-items:center;gap:.35rem;font-size:.85rem;
+            color:var(--text-muted);text-decoration:none;margin-bottom:1.25rem;">
+    ← Back to Digest ({{ date_filter }})
+  </a>
+
+  {# ── HEADER CARD ── #}
+  <div class="dt-header" style="border-left: 4px solid {{ urgency_color }};">
+    <div class="dt-header-top">
+      <div style="flex:1;min-width:0;">
+        <div class="dt-badges">
+          <span style="font-family:monospace;font-size:.8rem;color:var(--text-muted);">#{{ ticket.id }}</span>
+          <span class="dt-badge" style="background:{{ urgency_color }}22;color:{{ urgency_color }};">
+            {{ urgency_icon }} {{ ticket.ai_urgency_label | default('low') | upper }}
+          </span>
+          {% if ticket.ai_intent %}
+          <span class="dt-badge" style="background:var(--surface2);color:var(--text-muted);border:1px solid var(--border);">
+            {{ ticket.ai_intent | replace('_',' ') | title }}
+          </span>
+          {% endif %}
+          <span class="dt-badge" style="background:var(--surface2);color:var(--text-muted);border:1px solid var(--border);">
+            {{ ticket.status | capitalize }}
+          </span>
+          {% if ticket.tags %}
+            {% for tag in ticket.tags %}
+            <span class="dt-tag">{{ tag }}</span>
+            {% endfor %}
+          {% endif %}
+        </div>
+        <div class="dt-subject">{{ ticket.subject }}</div>
+      </div>
+      <a href="https://{{ fd_domain }}/a/tickets/{{ ticket.id }}"
+         target="_blank" class="dt-fd-link">
+        🔗 Open in Freshdesk
+      </a>
+    </div>
+
+    {# ── META ROW ── #}
+    <div class="dt-meta">
+      <div class="dt-meta-item">
+        <label>From</label>
+        <div class="val">{{ ticket.requester_name or '—' }}</div>
+        <div class="val-sub">{{ ticket.requester_email or '—' }}</div>
+      </div>
+      <div class="dt-meta-item">
+        <label>Created</label>
+        <div class="val">
+          {% if ticket.created_at %}
+            {{ ticket.created_at[:10] }}
+            <span style="color:var(--text-muted);font-size:.8rem;">
+              {{ ticket.created_at[11:16] }} UTC
+            </span>
+          {% else %}—{% endif %}
+        </div>
+      </div>
+      <div class="dt-meta-item">
+        <label>Replies</label>
+        <div class="val">{{ ticket.conversation_count | default(0) }}</div>
+      </div>
+      <div class="dt-meta-item">
+        <label>Priority</label>
+        <div class="val">{{ ticket.priority | default('low') | capitalize }}</div>
+      </div>
+      <div class="dt-meta-item">
+        <label>Source</label>
+        <div class="val">{{ ticket.source | default('email') | capitalize }}</div>
+      </div>
+    </div>
+  </div>
+
+  {# ── AI SUMMARY ── #}
+  {% if ticket.ai_summary %}
+  <div class="dt-ai-summary">
+    <div class="dt-ai-label">🤖 AI Summary</div>
+    <div class="dt-ai-text">{{ ticket.ai_summary }}</div>
+  </div>
+  {% endif %}
+
+  {# ── ORIGINAL MESSAGE ── #}
+  <div class="dt-section">
+    <div class="dt-section-label">📩 Original Message</div>
+    {% set desc = ticket.description | default('') %}
+    {# Strip email quote lines starting with > #}
+    {% set desc_lines = desc.split('\n') %}
+    {% set clean_lines = [] %}
+    {% for line in desc_lines %}
+      {% if not line.strip().startswith('>') and not line.strip().startswith('&gt;') %}
+        {% set _ = clean_lines.append(line) %}
+      {% endif %}
+    {% endfor %}
+    {% set clean_desc = clean_lines | join('\n') | trim %}
+    <div class="dt-msg-body" id="origBody">{{ clean_desc if clean_desc else desc }}</div>
+    {% if desc | length > 600 %}
+    <button class="dt-expand-btn" onclick="toggleExpand('origBody', this)">Show more ▾</button>
+    {% endif %}
+  </div>
+
+  {# ── CONVERSATION THREAD ── #}
+  {% if ticket.conversations %}
+  <div class="dt-thread">
+    <div class="dt-thread-label">
+      💬 Thread
+      <span style="background:var(--surface2);border:1px solid var(--border);
+                   border-radius:99px;padding:.1rem .5rem;font-size:.7rem;">
+        {{ ticket.conversation_count | default(ticket.conversations|length) }} messages
+      </span>
+    </div>
+
+    {% for convo in ticket.conversations %}
+    {% set is_agent = not convo.is_customer_reply %}
+    {% set is_note  = convo.is_private_note %}
+
+    <div class="dt-msg {{ 'agent' if is_agent else 'customer' }}">
+      <div class="dt-avatar {{ 'agent-av' if is_agent else 'customer-av' }}">
+        {{ 'A' if is_agent else 'C' }}
+      </div>
+      <div class="dt-bubble-wrap">
+        <div class="dt-bubble-meta">
+          <span class="dt-role-chip {{ 'agent-chip' if is_agent else 'customer-chip' }}">
+            {{ 'Agent' if is_agent else 'Customer' }}{% if is_note %} · Note{% endif %}
+          </span>
+          <span>{{ convo.author_email or convo.author_name or '—' }}</span>
+          <span>·</span>
+          <span>
+            {{ convo.created_at[:10] if convo.created_at else '—' }}
+            {% if convo.created_at and convo.created_at|length > 10 %}
+              <span style="opacity:.6;">{{ convo.created_at[11:16] }}</span>
+            {% endif %}
+          </span>
+        </div>
+
+        {# Strip quoted reply lines (lines starting with >) #}
+        {% set raw_body = convo.body_text | default('') %}
+        {% set body_lines = raw_body.split('\n') %}
+        {% set clean_body = [] %}
+        {% set found_quote = namespace(v=false) %}
+        {% for line in body_lines %}
+          {% if line.strip().startswith('>') or line.strip().startswith('&gt;') or 'escreveu' in line or 'wrote:' in line.lower() or 'napisao' in line.lower() %}
+            {% set found_quote.v = true %}
+          {% endif %}
+          {% if not found_quote.v %}
+            {% set _ = clean_body.append(line) %}
+          {% endif %}
+        {% endfor %}
+        {% set body_display = clean_body | join('\n') | trim %}
+        {% if not body_display %}{% set body_display = raw_body %}{% endif %}
+
+        <div class="dt-bubble {{ 'agent-bubble' if is_agent else ('note-bubble' if is_note else 'customer-bubble') }}">
+          {{ body_display }}
+        </div>
+
+        {# Links #}
+        {% if convo.links %}
+        <div style="margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.35rem;">
+          {% for lnk in convo.links %}
+          <a href="{{ lnk.url }}" target="_blank" rel="noopener"
+             style="display:inline-flex;align-items:center;gap:.25rem;
+                    background:var(--surface2);border:1px solid var(--border);
+                    border-radius:5px;padding:.2rem .55rem;font-size:.72rem;
+                    color:var(--accent);text-decoration:none;
+                    white-space:nowrap;overflow:hidden;max-width:280px;text-overflow:ellipsis;"
+             title="{{ lnk.url }}">
+            {{ lnk.label }}
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {# Attachments #}
+        {% if convo.attachments %}
+        <div style="margin-top:.45rem;display:flex;flex-wrap:wrap;gap:.4rem;">
+          {% for att in convo.attachments %}
+          {% set ct = att.content_type | default('') %}
+          {% if 'image' in ct %}
+            <a href="{{ img_src(att.url, ct) }}" target="_blank">
+              <img src="{{ img_src(att.url, ct) }}" alt="{{ att.name }}"
+                   style="max-width:180px;max-height:140px;border-radius:6px;
+                          border:1px solid var(--border);object-fit:cover;">
+            </a>
+          {% else %}
+            <a href="{{ att.url }}" target="_blank"
+               style="display:inline-flex;align-items:center;gap:.3rem;
+                      background:var(--surface);border:1px solid var(--border);
+                      border-radius:6px;padding:.3rem .65rem;font-size:.78rem;
+                      color:var(--accent);text-decoration:none;">
+              📎 {{ att.name }}
+              {% if att.size %}
+              <span style="color:var(--text-muted);">({{ (att.size/1024)|round(1) }} KB)</span>
+              {% endif %}
+            </a>
+          {% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {# ── CUSTOMER IMAGES ── #}
+  {% if ticket.customer_images %}
+  <div class="dt-section">
+    <div class="dt-section-label">
+      📸 Customer Images
+      <span style="background:var(--surface2);border:1px solid var(--border);
+                   border-radius:99px;padding:.1rem .5rem;font-size:.7rem;">
+        {{ ticket.customer_images | length }}
+      </span>
+    </div>
+    {% set ri = namespace(v=0) %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.65rem;">
+      {% for img in ticket.customer_images %}
+      {% set src = img.data_uri or img.url %}
+      {% if img.source == 'inline_cid_unresolved' or not src %}
+        <div style="background:var(--surface2);border:1px dashed var(--border);
+                    border-radius:8px;padding:1rem .75rem;text-align:center;
+                    font-size:.74rem;color:var(--text-muted);">
+          ⚠️ Image unavailable
+        </div>
+      {% else %}
+        <div onclick="openLightboxD({{ ri.v }})" style="cursor:zoom-in;">
+          {% set thumb_src = src if src.startswith('data:') else img_src(src, img.content_type | default('image/jpeg')) %}
+          <img src="{{ thumb_src }}" alt="{{ img.name }}" loading="lazy"
+               style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px;
+                      border:1px solid var(--border);display:block;"
+               onerror="this.outerHTML='<div style=\'padding:.5rem;font-size:.72rem;color:var(--text-muted);border:1px dashed var(--border);border-radius:7px;\'>Load failed</div>'">
+          {% set ri.v = ri.v + 1 %}
+        </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+
+  {# Lightbox #}
+  <div id="lightboxD" onclick="closeLightboxD()"
+       style="display:none;position:fixed;inset:0;z-index:9999;
+              background:rgba(0,0,0,.9);align-items:center;justify-content:center;cursor:zoom-out;">
+    <div onclick="event.stopPropagation()" style="position:relative;max-width:90vw;max-height:90vh;">
+      <img id="lightboxDImg" src="" alt=""
+           style="max-width:90vw;max-height:85vh;object-fit:contain;border-radius:8px;display:block;">
+      <div id="lightboxDMeta" style="text-align:center;margin-top:.5rem;font-size:.78rem;color:rgba(255,255,255,.5);"></div>
+      <button onclick="closeLightboxD()"
+              style="position:absolute;top:-12px;right:-12px;width:30px;height:30px;
+                     border-radius:50%;background:#1e293b;border:1px solid #334155;
+                     color:#fff;font-size:.9rem;cursor:pointer;">✕</button>
+      <button onclick="lbDNav(-1)"
+              style="position:absolute;top:50%;left:-42px;transform:translateY(-50%);
+                     width:34px;height:34px;border-radius:50%;background:#1e293b;
+                     border:1px solid #334155;color:#fff;font-size:1rem;cursor:pointer;">‹</button>
+      <button onclick="lbDNav(1)"
+              style="position:absolute;top:50%;right:-42px;transform:translateY(-50%);
+                     width:34px;height:34px;border-radius:50%;background:#1e293b;
+                     border:1px solid #334155;color:#fff;font-size:1rem;cursor:pointer;">›</button>
+    </div>
+  </div>
+  <script>
+  const _lbDImages = [
+    {% for img in ticket.customer_images %}{% set src = img.data_uri or img.url %}{% if src and img.source != 'inline_cid_unresolved' %}
+    { src: {{ (src if src.startswith('data:') else ('/freshdesk/image-proxy?url=' + (src|urlencode) + '&ct=' + ((img.content_type|default('image/jpeg'))|urlencode))) | tojson }}, name: {{ img.name | tojson }} },
+    {% endif %}{% endfor %}
+  ];
+  let _lbDIdx = 0;
+  function openLightboxD(i){ _lbDIdx=i; _lbRender(); document.getElementById('lightboxD').style.display='flex'; document.body.style.overflow='hidden'; }
+  function _lbRender(){ if(!_lbDImages.length)return; _lbDIdx=((_lbDIdx%_lbDImages.length)+_lbDImages.length)%_lbDImages.length; document.getElementById('lightboxDImg').src=_lbDImages[_lbDIdx].src; document.getElementById('lightboxDMeta').textContent=_lbDImages[_lbDIdx].name+' ('+((_lbDIdx+1))+'/'+_lbDImages.length+')'; }
+  function lbDNav(d){ _lbDIdx+=d; _lbRender(); }
+  function closeLightboxD(){ document.getElementById('lightboxD').style.display='none'; document.body.style.overflow=''; }
+  document.addEventListener('keydown',e=>{ if(document.getElementById('lightboxD').style.display==='none')return; if(e.key==='Escape')closeLightboxD(); if(e.key==='ArrowLeft')lbDNav(-1); if(e.key==='ArrowRight')lbDNav(1); });
+  </script>
+  {% endif %}
+
+  {# ── DRAFT REPLY ── #}
+  <div class="dt-draft-card">
+    <div class="dt-section-label" style="margin-bottom:.75rem;">📝 Draft Reply (AI Generated)</div>
+
+    <div style="background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.18);
+                border-radius:7px;padding:.55rem .9rem;font-size:.8rem;color:var(--blue);
+                margin-bottom:.85rem;">
+      ℹ️ Drafted using conversation history + store policy. Review before sending.
+    </div>
+
+    <div id="draftBox" class="dt-draft-box">{{ ticket.ai_suggested_reply | default('No draft generated yet.') }}</div>
+
+    <div class="dt-draft-footer">
+      <a href="/freshdesk/digest/ticket/{{ ticket.id }}/edit?date={{ date_filter }}"
+         class="btn btn-warning">✏️ Edit</a>
+
+      <button class="btn btn-ghost" id="regenBtn" onclick="regenerate()">🔄 Regenerate</button>
+
+      <button class="btn btn-ghost" onclick="copyDraft(this)"
+              style="border-color:rgba(100,116,139,.4);">📋 Copy</button>
+
+      <button class="btn btn-ghost" id="recsBtn" onclick="fetchDigestRecs()"
+              style="border-color:rgba(99,102,241,.35);color:var(--accent);">
+        🛍️ Recommendations
+      </button>
+
+      <form method="POST" action="/freshdesk/digest/ticket/{{ ticket.id }}/send"
+            id="sendForm" style="margin:0;"
+            onsubmit="syncBody(); return confirm('Send this reply to {{ ticket.requester_email }}?')">
+        <input type="hidden" name="date_filter" value="{{ date_filter }}">
+        <input type="hidden" name="body" id="sendBody" value="{{ ticket.ai_suggested_reply | default('') }}">
+        <input type="hidden" name="cc_emails" value="">
+        <button type="submit" class="btn btn-success">✉️ Send Reply</button>
+      </form>
+
+      <span class="dt-char-count" id="charCount"></span>
+    </div>
+
+    {# Recommendations panel #}
+    <div id="recsPanel" style="display:none;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:.5rem;">
+        <div class="dt-section-label" style="margin-bottom:0;">🛍️ Product Recommendations</div>
+        <button class="btn btn-ghost" id="recsRegenBtn" onclick="regenDigestRecs()"
+                style="font-size:.76rem;padding:.25rem .65rem;">🔄 Refresh</button>
+      </div>
+      <div id="recsContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ── Sync draft to send form ──────────────────────────────────────
+  function syncBody() {
+    document.getElementById('sendBody').value = document.getElementById('draftBox').textContent;
+  }
+
+  // ── Character counter ────────────────────────────────────────────
+  function updateCharCount() {
+    const txt = document.getElementById('draftBox').textContent || '';
+    document.getElementById('charCount').textContent = txt.length + ' chars';
+  }
+  updateCharCount();
+
+  // ── Copy draft ───────────────────────────────────────────────────
+  function copyDraft(btn) {
+    const txt = document.getElementById('draftBox').textContent;
+    navigator.clipboard.writeText(txt).then(() => {
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    });
+  }
+
+  // ── Expand/collapse long message body ───────────────────────────
+  function toggleExpand(id, btn) {
+    const el = document.getElementById(id);
+    if (el.classList.contains('expanded')) {
+      el.classList.remove('expanded');
+      btn.textContent = 'Show more ▾';
+    } else {
+      el.classList.add('expanded');
+      btn.textContent = 'Show less ▴';
+    }
+  }
+
+  // ── Regenerate ───────────────────────────────────────────────────
+  function regenerate() {
+    const btn = document.getElementById('regenBtn');
+    btn.disabled = true; btn.textContent = '⏳ Regenerating...';
+    fetch('/freshdesk/digest/ticket/{{ ticket.id }}/regenerate?date={{ date_filter }}', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: '{{ date_filter }}' })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.success) {
+        document.getElementById('draftBox').textContent = data.draft;
+        syncBody(); updateCharCount();
+        btn.textContent = '✓ Done';
+        setTimeout(() => { btn.disabled = false; btn.textContent = '🔄 Regenerate'; }, 2000);
+      } else {
+        alert('Regeneration failed: ' + (data.message || 'unknown error'));
+        btn.disabled = false; btn.textContent = '🔄 Regenerate';
+      }
+    })
+    .catch(() => {
+      alert('Request failed. Is the server running?');
+      btn.disabled = false; btn.textContent = '🔄 Regenerate';
+    });
+  }
+
+  // ── Product Recommendations ──────────────────────────────────────
+  function _renderDigestRecs(products) {
+    const c = document.getElementById('recsContent');
+    if (!products || !products.length) {
+      c.innerHTML = '<p style="font-size:.84rem;color:var(--text-muted);padding:.5rem 0;">No recommendations found.</p>';
+      return;
+    }
+    c.innerHTML = products.map(p => `
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;
+                  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+                  padding:.7rem 1rem;margin-bottom:.55rem;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:.86rem;font-weight:600;color:var(--text);
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.title}</div>
+          <div style="font-size:.8rem;color:var(--accent);font-weight:500;margin-top:.15rem;">${p.price}</div>
+        </div>
+        <a href="${p.url}" target="_blank" rel="noopener"
+           style="flex-shrink:0;font-size:.76rem;padding:.3rem .7rem;
+                  background:rgba(108,99,255,.1);border:1px solid rgba(108,99,255,.3);
+                  border-radius:6px;color:var(--accent);text-decoration:none;white-space:nowrap;">
+          View →
+        </a>
+      </div>`).join('');
+  }
+
+  function _setRecsLoading(on) {
+    document.getElementById('recsBtn').disabled = on;
+    document.getElementById('recsBtn').textContent = on ? '⏳ Loading...' : '🛍️ Recommendations';
+    document.getElementById('recsRegenBtn').disabled = on;
+  }
+
+  function fetchDigestRecs() {
+    _setRecsLoading(true);
+    fetch('/freshdesk/digest/ticket/{{ ticket.id }}/recommendations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: '{{ date_filter }}' })
+    })
+    .then(r => r.json())
+    .then(data => {
+      _setRecsLoading(false);
+      document.getElementById('recsPanel').style.display = 'block';
+      if (data.success) _renderDigestRecs(data.recommendations);
+      else document.getElementById('recsContent').innerHTML =
+        `<p style="font-size:.84rem;color:#ef4444;padding:.5rem 0;">Error: ${data.message}</p>`;
+    })
+    .catch(() => { _setRecsLoading(false); document.getElementById('recsPanel').style.display='block'; });
+  }
+
+  function regenDigestRecs() {
+    const btn = document.getElementById('recsRegenBtn');
+    btn.disabled = true; btn.textContent = '⏳ Refreshing...';
+    fetch('/freshdesk/digest/ticket/{{ ticket.id }}/recommendations/regenerate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: '{{ date_filter }}' })
+    })
+    .then(r => r.json())
+    .then(data => {
+      btn.disabled = false; btn.textContent = '🔄 Refresh';
+      if (data.success) _renderDigestRecs(data.recommendations);
+    })
+    .catch(() => { btn.disabled = false; btn.textContent = '🔄 Refresh'; });
+  }
+
+  syncBody();
+</script>
+{% endblock %}

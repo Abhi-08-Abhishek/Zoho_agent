@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Email Agent — Frank's Desk{% endblock %}</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet"/>
+
+  <style>
+    /* ── RESET & BASE ─────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0f1117;
+      --surface:     #1a1d27;
+      --surface2:    #22263a;
+      --border:      #2e3347;
+      --accent:      #6c63ff;
+      --accent-h:    #857dff;
+      --green:       #22c55e;
+      --red:         #ef4444;
+      --yellow:      #f59e0b;
+      --blue:        #3b82f6;
+      --text:        #e2e8f0;
+      --text-muted:  #8892a4;
+      --radius:      10px;
+      --shadow:      0 4px 24px rgba(0,0,0,.4);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-h); }
+
+    /* ── NAV ──────────────────────────────────── */
+    nav {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-brand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      text-decoration: none;
+    }
+
+    .nav-brand span { color: var(--accent); }
+
+    .nav-links { display: flex; align-items: center; gap: .5rem; }
+
+    .nav-item {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .45rem .9rem;
+      border-radius: var(--radius);
+      font-size: .84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: all .18s ease;
+    }
+    .nav-item:hover {
+      color: var(--text);
+      background: var(--surface2);
+      border-color: var(--border);
+    }
+    .nav-item.active {
+      color: var(--accent);
+      background: rgba(108,99,255,.08);
+      border-color: rgba(108,99,255,.25);
+    }
+
+    .nav-sep {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+      margin: 0 .25rem;
+    }
+
+    /* ── BUTTONS ──────────────────────────────── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .5rem 1.1rem;
+      border-radius: var(--radius);
+      font-size: .875rem;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all .18s ease;
+    }
+
+    .btn-primary   { background: var(--accent);  color: #fff; }
+    .btn-primary:hover { background: var(--accent-h); color: #fff; transform: translateY(-1px); }
+
+    .btn-success   { background: var(--green);   color: #fff; }
+    .btn-success:hover { opacity: .88; transform: translateY(-1px); }
+
+    .btn-danger    { background: var(--red);     color: #fff; }
+    .btn-danger:hover { opacity: .88; }
+
+    .btn-warning   { background: var(--yellow);  color: #000; }
+    .btn-warning:hover { opacity: .88; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+
+    /* ── FLASH MESSAGES ───────────────────────── */
+    .flash-container {
+      max-width: 1100px;
+      margin: 1rem auto 0;
+      padding: 0 1.5rem;
+    }
+
+    .flash {
+      padding: .75rem 1.2rem;
+      border-radius: var(--radius);
+      margin-bottom: .6rem;
+      font-size: .875rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    .flash-success {
+      background: rgba(34,197,94,.15);
+      color: #22c55e;
+      border: 1px solid rgba(34,197,94,.3);
+    }
+    .flash-error {
+      background: rgba(239,68,68,.15);
+      color: #ef4444;
+      border: 1px solid rgba(239,68,68,.3);
+    }
+    .flash-info {
+      background: rgba(59,130,246,.15);
+      color: #3b82f6;
+      border: 1px solid rgba(59,130,246,.3);
+    }
+
+    /* ── LAYOUT ───────────────────────────────── */
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.75rem;
+    }
+
+    .page-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .page-subtitle {
+      font-size: .875rem;
+      color: var(--text-muted);
+      margin-top: .2rem;
+    }
+
+    /* ── CARDS ────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.4rem;
+    }
+
+    /* ── BADGES ───────────────────────────────── */
+    .badge {
+      display: inline-block;
+      padding: .2rem .65rem;
+      border-radius: 99px;
+      font-size: .72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .badge-order            { background: rgba(59,130,246,.2);  color: #3b82f6; }
+    .badge-return           { background: rgba(239,68,68,.2);   color: #ef4444; }
+    .badge-product          { background: rgba(34,197,94,.2);   color: #22c55e; }
+    .badge-general          { background: rgba(139,92,246,.2);  color: #a78bfa; }
+    .badge-product-question { background: rgba(34,197,94,.2);   color: #22c55e; }
+    .badge-order-status     { background: rgba(59,130,246,.2);  color: #3b82f6; }
+    .badge-return-request   { background: rgba(239,68,68,.2);   color: #ef4444; }
+  </style>
+
+  {% block extra_styles %}{% endblock %}
+
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav>
+    <a href="{{ url_for('dashboard') }}" class="nav-brand">
+      ✉️ Email<span>Agent</span>
+    </a>
+    <div class="nav-links">
+      <a href="{{ url_for('dashboard') }}"
+         class="nav-item {{ 'active' if request.path == '/' else '' }}">
+        📬 Inbox
+      </a>
+      <a href="{{ url_for('freshdesk_dashboard') }}"
+         class="nav-item {{ 'active' if '/freshdesk' in request.path and '/digest' not in request.path else '' }}">
+        🎫 Freshdesk
+      </a>
+      <a href="{{ url_for('freshdesk_digest_view') }}"
+         class="nav-item {{ 'active' if '/digest' in request.path else '' }}">
+        📋 Digest
+      </a>
+      <div class="nav-sep"></div>
+      <form method="POST" action="{{ url_for('refresh_emails') }}" style="margin:0">
+        <button class="nav-item" type="submit" style="cursor:pointer; background:none;">
+          ⟳ Refresh
+        </button>
+      </form>
+    </div>
+  </nav>
+
+  <!-- FLASH MESSAGES -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">
+            {% if category == 'success' %}✓
+            {% elif category == 'error' %}✗
+            {% else %}ℹ{% endif %}
+            {{ message }}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- MAIN CONTENT -->
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+</html>

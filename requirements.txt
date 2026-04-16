@@ -1,0 +1,22 @@
+# Core Web Framework
+flask==3.0.0
+
+# AI
+anthropic>=0.42.0
+mcp
+nest_asyncio
+
+# Google / Gmail OAuth
+google-auth==2.23.4
+google-auth-oauthlib==1.1.0
+google-auth-httplib2==0.1.1
+google-api-python-client==2.108.0
+
+# HTTP
+requests==2.31.0
+
+# Environment
+python-dotenv==1.0.0
+
+# PDF generation (for SYSTEM_GUIDE.pdf)
+reportlab

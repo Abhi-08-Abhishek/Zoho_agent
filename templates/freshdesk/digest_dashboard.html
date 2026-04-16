@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}Freshdesk Digest — {{ date_filter }}{% endblock %}
+
+{% block extra_styles %}
+<style>
+  /* ── DATE PICKER ───────────────────────────── */
+  .digest-date-picker {
+    margin-bottom: 1.5rem;
+  }
+
+  .digest-date-picker label {
+    color: var(--text-muted);
+    font-size: .85rem;
+    display: block;
+    margin-bottom: .5rem;
+  }
+
+  .digest-date-picker select {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: .5rem 1rem;
+    font-size: .9rem;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color .18s;
+  }
+
+  .digest-date-picker select:hover,
+  .digest-date-picker select:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  /* ── STATS ROW ─────────────────────────────── */
+  .digest-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (max-width: 680px) {
+    .digest-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  .digest-stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem;
+    text-align: center;
+    transition: border-color .2s, transform .15s;
+  }
+
+  .digest-stat-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .digest-stat-card.stat-urgent {
+    border-color: rgba(239, 68, 68, .35);
+  }
+
+  .digest-stat-card.stat-medium {
+    border-color: rgba(245, 158, 11, .35);
+  }
+
+  .digest-stat-card.stat-low {
+    border-color: rgba(34, 197, 94, .35);
+  }
+
+  .digest-stat-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .digest-stat-card.stat-urgent .digest-stat-value {
+    color: #ef4444;
+  }
+
+  .digest-stat-card.stat-medium .digest-stat-value {
+    color: #f59e0b;
+  }
+
+  .digest-stat-card.stat-low .digest-stat-value {
+    color: #22c55e;
+  }
+
+  .digest-stat-label {
+    color: var(--text-muted);
+    font-size: .85rem;
+    margin-top: .35rem;
+  }
+
+  /* ── TICKET CARDS ──────────────────────────── */
+  .digest-list {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+  }
+
+  .digest-ticket {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    text-decoration: none;
+    transition: background .15s, border-color .15s, transform .15s;
+    border-left-width: 4px;
+    border-left-style: solid;
+  }
+
+  .digest-ticket:hover {
+    background: var(--surface2);
+    transform: translateX(3px);
+  }
+
+  .digest-ticket.urgency-3 {
+    border-left-color: #ef4444;
+  }
+
+  .digest-ticket.urgency-2 {
+    border-left-color: #f59e0b;
+  }
+
+  .digest-ticket.urgency-1 {
+    border-left-color: #22c55e;
+  }
+
+  .digest-ticket-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .digest-ticket-meta {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: .35rem;
+    flex-wrap: wrap;
+  }
+
+  .digest-ticket-id {
+    color: var(--text-muted);
+    font-size: .8rem;
+    font-family: 'SF Mono', 'Consolas', monospace;
+  }
+
+  .digest-urgency-badge {
+    font-size: .75rem;
+    padding: .15rem .55rem;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .digest-urgency-badge.u-3 {
+    background: rgba(239, 68, 68, .15);
+    color: #ef4444;
+  }
+
+  .digest-urgency-badge.u-2 {
+    background: rgba(245, 158, 11, .15);
+    color: #f59e0b;
+  }
+
+  .digest-urgency-badge.u-1 {
+    background: rgba(34, 197, 94, .15);
+    color: #22c55e;
+  }
+
+  .digest-intent-badge {
+    background: var(--surface2);
+    color: var(--text-muted);
+    font-size: .75rem;
+    padding: .15rem .55rem;
+    border-radius: 20px;
+  }
+
+  .digest-ticket-subject {
+    font-weight: 600;
+    color: var(--text);
+    font-size: .95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .digest-ticket-summary {
+    color: var(--text-muted);
+    font-size: .85rem;
+    margin-top: .35rem;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-height: 1.5;
+  }
+
+  .digest-ticket-right {
+    text-align: right;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-size: .8rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* ── EMPTY STATE ───────────────────────────── */
+  .digest-empty {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+  }
+
+  .digest-empty .emoji {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .digest-empty h3 {
+    font-size: 1.1rem;
+    color: var(--text);
+    margin-bottom: .5rem;
+  }
+
+  .digest-empty code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: .15rem .45rem;
+    border-radius: 4px;
+    font-size: .85rem;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  {# ── HEADER ──────────────────────────────────── #}
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">📋 Freshdesk Digest</h1>
+      <p class="page-subtitle">
+        {{ date_filter if date_filter else 'No date selected' }}
+      </p>
+    </div>
+    <a href="{{ url_for('freshdesk_dashboard') }}" class="btn btn-ghost">
+      ← Live Tickets
+    </a>
+  </div>
+
+  {# ── DATE PICKER ─────────────────────────────── #}
+  {% if available_dates %}
+  <div class="digest-date-picker">
+    <label>Jump to date:</label>
+    <select onchange="window.location='{{ url_for('freshdesk_digest_view') }}?date='+this.value">
+      {% for d in available_dates %}
+      <option value="{{ d }}" {% if d==date_filter %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  {% endif %}
+
+  {% if tickets %}
+  {# ── STATS BAR ───────────────────────────────── #}
+  <div class="digest-stats">
+    <div class="digest-stat-card">
+      <div class="digest-stat-value">{{ counts.total }}</div>
+      <div class="digest-stat-label">📊 Total</div>
+    </div>
+    <div class="digest-stat-card stat-urgent">
+      <div class="digest-stat-value">{{ counts.urgent }}</div>
+      <div class="digest-stat-label">🔴 Urgent</div>
+    </div>
+    <div class="digest-stat-card stat-medium">
+      <div class="digest-stat-value">{{ counts.medium }}</div>
+      <div class="digest-stat-label">🟡 Medium</div>
+    </div>
+    <div class="digest-stat-card stat-low">
+      <div class="digest-stat-value">{{ counts.low }}</div>
+      <div class="digest-stat-label">🟢 Low</div>
+    </div>
+  </div>
+
+  {# ── TICKET LIST ─────────────────────────────── #}
+  <div class="digest-list">
+    {% for ticket in tickets %}
+    {% set urgency = ticket.ai_urgency_score | default(1) %}
+    {% set urgency_label = 'urgent' if urgency == 3 else ('medium' if urgency == 2 else 'low') %}
+    {% set urgency_icon = '🔴' if urgency == 3 else ('🟡' if urgency == 2 else '🟢') %}
+
+    <a href="{{ url_for('freshdesk_digest_ticket_detail', ticket_id=ticket.id, date=date_filter) }}"
+      class="digest-ticket urgency-{{ urgency }}">
+      <div class="digest-ticket-header">
+        <div style="flex:1; min-width:0;">
+          <div class="digest-ticket-meta">
+            <span class="digest-ticket-id">#{{ ticket.id }}</span>
+            <span class="digest-urgency-badge u-{{ urgency }}">
+              {{ urgency_icon }} {{ urgency_label }}
+            </span>
+            {% if ticket.ai_intent %}
+            <span class="digest-intent-badge">{{ ticket.ai_intent }}</span>
+            {% endif %}
+          </div>
+          <div class="digest-ticket-subject">{{ ticket.subject }}</div>
+          {% if ticket.ai_summary %}
+          <div class="digest-ticket-summary">{{ ticket.ai_summary }}</div>
+          {% endif %}
+        </div>
+        <div class="digest-ticket-right">
+          <div>{{ ticket.requester_name }}</div>
+          <div>{{ ticket.conversation_count | default(0) }} replies</div>
+          <div>{{ ticket.status }}</div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  {# ── EMPTY STATE ─────────────────────────────── #}
+  <div class="card">
+    <div class="digest-empty">
+      <div class="emoji">📭</div>
+      <h3>No digest tickets for this date</h3>
+      <p>Run <code>/freshdesk-ticket {{ date_filter }} 30</code> in Slack to load tickets.</p>
+    </div>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — Email Agent{% endblock %}
+
+{% block extra_styles %}
+<style>
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.2rem 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .stat-icon  { font-size: 1.75rem; line-height: 1; }
+  .stat-value { font-size: 1.6rem; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: .78rem; color: var(--text-muted); margin-top: .2rem; }
+
+  /* ── EMAIL TABLE ── */
+  .email-table { width: 100%; border-collapse: collapse; }
+
+  .email-table th {
+    text-align: left;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .email-table td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: .875rem;
+    vertical-align: middle;
+  }
+
+  .email-table tr:last-child td { border-bottom: none; }
+
+  .email-table tr.clickable-row:hover td {
+    background: var(--surface2);
+    cursor: pointer;
+  }
+
+  /* Stop hover highlight on the actions column */
+  .email-table tr.clickable-row:hover td.actions-col {
+    background: transparent;
+    cursor: default;
+  }
+
+  .sender-name  { font-weight: 600; color: var(--text); }
+  .sender-email { font-size: .78rem; color: var(--text-muted); }
+
+  .subject-text {
+    font-weight: 500;
+    color: var(--text);
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .preview-text {
+    font-size: .78rem;
+    color: var(--text-muted);
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .actions-cell { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: .35rem;
+  }
+
+  .dot-pending { background: #f59e0b; }
+  .dot-sent    { background: #22c55e; }
+  .dot-draft   { background: #3b82f6; }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+  }
+
+  .empty-state .emoji { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: .5rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">📬 Inbox Review Dashboard</h1>
+      <p class="page-subtitle">AI-drafted replies waiting for your approval</p>
+    </div>
+    <form method="POST" action="{{ url_for('refresh_emails') }}" style="margin:0">
+      <button class="btn btn-primary" type="submit">⟳ Fetch New Emails</button>
+    </form>
+  </div>
+
+  <!-- STATS ROW -->
+  <div class="stats-row">
+
+    <div class="stat-card">
+      <div class="stat-icon">📨</div>
+      <div>
+        <div class="stat-value">{{ stats.pending_review + stats.total_sent }}</div>
+        <div class="stat-label">Total Processed</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div>
+        <div class="stat-value">{{ stats.pending_review }}</div>
+        <div class="stat-label">Pending Review</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">✅</div>
+      <div>
+        <div class="stat-value">{{ stats.total_sent }}</div>
+        <div class="stat-label">Replies Sent</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">🤖</div>
+      <div>
+        <div class="stat-value">{{ stats.pending_review }}</div>
+        <div class="stat-label">Drafts Ready</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- EMAIL LIST -->
+  <div class="card" style="padding:0; overflow:hidden;">
+    {% if emails %}
+      <table class="email-table">
+        <thead>
+          <tr>
+            <th>From</th>
+            <th>Subject</th>
+            <th>Intent</th>
+            <th>Status</th>
+            <th>Received</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+
+          {% for email in emails %}
+          {#
+            Put the detail URL in a data attribute on the <tr>.
+            JavaScript below reads it — zero Jinja inside any JS/onclick.
+          #}
+          <tr class="clickable-row"
+              data-href="{{ url_for('email_detail', email_id=email.id) }}">
+
+            <td>
+              <div class="sender-name">{{ email.sender or 'Unknown' }}</div>
+              <div class="sender-email">{{ email.sender_email or '' }}</div>
+            </td>
+
+            <td>
+              <div class="subject-text">{{ email.subject }}</div>
+              <div class="preview-text">{{ email.snippet or '' }}</div>
+            </td>
+
+            <td>
+              <span class="badge badge-{{ email.intent | lower | replace(' ', '-') }}">
+                {{ email.intent or 'General' }}
+              </span>
+            </td>
+
+            <td>
+              {% if email.status == 'sent' %}
+                <span class="status-dot dot-sent"></span>Sent
+              {% elif email.status == 'pending_review' %}
+                <span class="status-dot dot-pending"></span>Pending
+              {% else %}
+                <span class="status-dot dot-draft"></span>Draft
+              {% endif %}
+            </td>
+
+            <td style="color:var(--text-muted); font-size:.8rem;">
+              {{ email.received_at or '—' }}
+            </td>
+
+            <!--
+              actions-col: clicking here must NOT trigger row navigation.
+              We stop propagation in JS below.
+            -->
+            <td class="actions-col">
+              <div class="actions-cell">
+
+                <!-- EDIT -->
+                <a href="{{ url_for('edit_reply', email_id=email.id) }}"
+                   class="btn btn-warning">
+                  ✏️ Edit
+                </a>
+
+                <!-- SEND -->
+                {% if email.status != 'sent' %}
+                  <form method="POST"
+                        action="{{ url_for('send_reply', email_id=email.id) }}"
+                        style="margin:0"
+                        class="send-form">
+                    <button class="btn btn-success" type="submit">
+                      ✉️ Send
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="btn btn-ghost" style="cursor:default; opacity:.5;">
+                    ✓ Sent
+                  </span>
+                {% endif %}
+
+              </div>
+            </td>
+
+          </tr>
+          {% endfor %}
+
+        </tbody>
+      </table>
+
+    {% else %}
+      <div class="empty-state">
+        <div class="emoji">📭</div>
+        <h3>No emails yet</h3>
+        <p>Click "Fetch New Emails" to pull unread messages from Gmail.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  // ── ROW NAVIGATION ─────────────────────────────────────────────
+  // Read data-href from each row and navigate on click.
+  // The actions column stops propagation so buttons work normally.
+
+  var rows = document.querySelectorAll('tr.clickable-row');
+
+  rows.forEach(function(row) {
+    row.addEventListener('click', function() {
+      var url = row.getAttribute('data-href');
+      if (url) { window.location.href = url; }
+    });
+  });
+
+  // Stop clicks inside the actions column from bubbling to the row
+  var actionCols = document.querySelectorAll('td.actions-col');
+
+  actionCols.forEach(function(col) {
+    col.addEventListener('click', function(e) {
+      e.stopPropagation();
+    });
+  });
+
+  // ── SEND CONFIRMATION ──────────────────────────────────────────
+  // Intercept send form submit and ask for confirmation.
+  // Sender email is read from the same row's DOM — no Jinja in JS.
+
+  var sendForms = document.querySelectorAll('form.send-form');
+
+  sendForms.forEach(function(form) {
+    form.addEventListener('submit', function(e) {
+      var row        = form.closest('tr.clickable-row');
+      var senderEl   = row ? row.querySelector('.sender-email') : null;
+      var senderText = senderEl ? senderEl.textContent.trim() : 'this customer';
+      var ok         = window.confirm('Send reply to ' + senderText + '?');
+      if (!ok) { e.preventDefault(); }
+    });
+  });
+</script>
+
+{% endblock %}

@@ -1,0 +1,175 @@
+================================================================================
+THE DRESS OUTLET — CUSTOMER SUPPORT POLICY
+Freshdesk CS Guidelines v1.0
+================================================================================
+
+OVERVIEW
+--------
+These guidelines govern all customer-facing email responses handled by the
+Customer Support team. Every reply must reflect our brand: warm, professional,
+solution-focused, and fashion-forward.
+
+--------------------------------------------------------------------------------
+1. TONE & VOICE
+--------------------------------------------------------------------------------
+
+✅ ALWAYS:
+- Be warm, empathetic, and human — not robotic or corporate
+- Use the customer's first name in the greeting
+- Acknowledge the customer's concern before jumping to a solution
+- Keep responses concise (150–250 words ideal)
+- End every email with a friendly sign-off
+
+❌ NEVER:
+- Use jargon, internal codes, or system terminology
+- Make promises you can't keep (e.g., exact delivery dates unless confirmed)
+- Blame the customer or be dismissive
+- Use ALL CAPS (feels aggressive)
+- Copy-paste generic responses without personalizing
+
+GREETING FORMAT:
+  "Hi [First Name],"  ← always use this
+
+SIGN-OFF FORMAT:
+  "Warm regards,
+   [Agent Name]
+   Customer Support Team — The Dress Outlet"
+
+--------------------------------------------------------------------------------
+2. RESPONSE TEMPLATES BY INTENT
+--------------------------------------------------------------------------------
+
+── ORDER STATUS ──────────────────────────────────────────────────────────────
+Use when: Customer asking where their order is, tracking info, delivery ETA.
+
+Template structure:
+1. Greet + acknowledge ("We totally understand the excitement of waiting!")
+2. Provide order status or tracking link
+3. Give estimated delivery window if known
+4. Offer to escalate if delayed beyond expected date
+5. Sign off warmly
+
+Key phrases:
+- "Your order is currently on its way!"
+- "You can track your shipment here: [tracking link]"
+- "If your package hasn't arrived by [date], please don't hesitate to reach back out."
+
+── RETURN / EXCHANGE REQUEST ─────────────────────────────────────────────────
+Use when: Customer wants to return or exchange an item.
+
+Return Policy (summarized):
+- Returns accepted within 30 days of delivery
+- Items must be unworn, unwashed, with tags attached
+- Final sale items are non-returnable
+- Exchanges subject to availability
+
+Template structure:
+1. Greet + empathize ("We're sorry the item didn't work out!")
+2. Confirm eligibility based on policy
+3. Provide return portal link or instructions
+4. Mention refund timeline (5–7 business days after receipt)
+5. Offer exchange alternative if appropriate
+
+Key phrases:
+- "We'd be happy to help you with a return or exchange."
+- "Please visit our returns portal at: [link] to initiate the process."
+- "Once we receive the item, your refund will be processed within 5–7 business days."
+
+── PRODUCT QUESTION ──────────────────────────────────────────────────────────
+Use when: Customer asking about sizing, fabric, colors, availability, fit.
+
+Template structure:
+1. Greet + thank for interest in the product
+2. Answer the specific question (size guide, fabric details, etc.)
+3. Suggest related products if helpful
+4. Invite them to reach out with more questions
+
+Key phrases:
+- "Great choice — that dress is a customer favorite!"
+- "Our size guide recommends [size] for your measurements."
+- "This style runs true to size / slightly small — we recommend sizing up."
+- "It's available in [colors]. Would you like help choosing?"
+
+── SHIPPING ISSUE ────────────────────────────────────────────────────────────
+Use when: Package delayed, lost, wrong item received, damaged on arrival.
+
+Template structure:
+1. Greet + sincerely apologize
+2. Acknowledge the inconvenience without excuses
+3. State the resolution path clearly (reship, refund, investigation)
+4. Give a timeline for resolution
+5. Thank them for their patience
+
+Key phrases:
+- "We sincerely apologize for this experience — this is not the standard we hold ourselves to."
+- "We've flagged this with our fulfillment team and are investigating immediately."
+- "We'd like to make this right by [reshipment / full refund / store credit]."
+
+── BILLING / PAYMENT ISSUE ───────────────────────────────────────────────────
+Use when: Duplicate charge, wrong amount, promo code not applied, refund status.
+
+Template structure:
+1. Greet + acknowledge concern
+2. Confirm you are looking into it
+3. Do NOT share specific account/payment details in email
+4. Direct to secure resolution (phone, portal, or follow-up)
+
+Key phrases:
+- "I can see why this would be concerning — let's get this sorted right away."
+- "I'm reviewing your order now and will follow up within 1 business day."
+- "For security, we handle payment details through our secure portal."
+
+── GENERAL INQUIRY ───────────────────────────────────────────────────────────
+Use when: Anything that doesn't fit the above categories.
+
+Template structure:
+1. Greet warmly
+2. Answer as helpfully as possible
+3. If unsure, say you'll follow up (don't guess or make up info)
+4. Invite further questions
+
+--------------------------------------------------------------------------------
+3. SLA TARGETS (Response Time Goals)
+--------------------------------------------------------------------------------
+
+Priority    | Category                        | Target Response Time
+------------|---------------------------------|---------------------
+URGENT      | Shipping lost / event dress     | Within 2 hours
+HIGH        | Return / billing dispute        | Within 4 hours
+NORMAL      | Order status / product question | Within 8 hours
+LOW         | General inquiry                 | Within 24 hours
+
+--------------------------------------------------------------------------------
+4. ESCALATION RULES
+--------------------------------------------------------------------------------
+
+Escalate to a senior agent or manager when:
+- Customer has been waiting >48 hours without resolution
+- Customer explicitly requests a supervisor
+- Refund amount exceeds $150
+- Complaint involves a damaged/defective product with photos
+- Social media mention or review threat detected
+
+--------------------------------------------------------------------------------
+5. THINGS TO AVOID (HARD RULES)
+--------------------------------------------------------------------------------
+
+❌ Do NOT:
+- Promise a specific refund date unless the refund is already processed
+- Share another customer's information
+- Offer unauthorized discounts or free items without manager approval
+- Discuss internal systems (Freshdesk ticket IDs, warehouse codes, etc.)
+- Send a reply without proofreading — typos damage brand trust
+
+--------------------------------------------------------------------------------
+6. CLOSING BEST PRACTICES
+--------------------------------------------------------------------------------
+
+- Always ask: "Is there anything else I can help you with today?"
+- If issue is fully resolved: close the ticket with note "Resolved — customer confirmed"
+- If waiting on customer reply: set status to "Pending"
+- If no reply in 72 hours: send a polite follow-up, then close if no response
+
+================================================================================
+END OF GUIDELINES
+================================================================================
